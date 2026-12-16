@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#231c39">
+<title>猫猫对峙 · 天台决斗</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23ff9733' d='M2 2L7 5H13L18 2V15L14 18H6L2 15Z'/%3E%3Cpath fill='%23291c37' d='M4 8H7V11H4ZM13 8H16V11H13ZM9 12H11V14H9Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script defer src="sprites.js"></script>
+<script defer src="art.js"></script>
+<script defer src="audio.js"></script>
+<script defer src="duel.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <symbol id="paw" viewBox="0 0 20 18"><path fill="currentColor" d="M4 0H7V1H8V5H7V6H4V5H3V1H4ZM13 0H16V1H17V5H16V6H13V5H12V1H13ZM1 6H3V7H4V10H3V11H1V10H0V7H1ZM17 6H19V7H20V10H19V11H17V10H16V7H17ZM8 7H12V8H14V10H15V11H17V13H18V16H17V17H15V18H12V17H8V18H5V17H3V16H2V13H3V11H5V10H6V8H8Z"/></symbol>
+  <symbol id="sounds" viewBox="0 0 20 18"><path fill="currentColor" d="M1 6H5V4H7V2H9V1H11V17H9V16H7V14H5V12H1ZM13 6H15V7H16V11H15V12H13ZM15 2H17V4H19V6H20V12H19V14H17V16H15V14H16V12H18V6H16V4H15Z"/></symbol>
+  <symbol id="mute" viewBox="0 0 20 18"><path fill="currentColor" d="M1 6H5V4H7V2H9V1H11V17H9V16H7V14H5V12H1ZM13 6H15V8H18V6H20V8H18V10H20V12H18V10H15V12H13V10H15V8H13Z"/></symbol>
+  <symbol id="pauseIcon" viewBox="0 0 20 18"><path fill="currentColor" d="M3 2H8V16H3ZM12 2H17V16H12Z"/></symbol>
+  <symbol id="question" viewBox="0 0 20 18"><path fill="currentColor" d="M5 1H15V3H17V8H15V10H12V12H8V8H11V7H13V4H7V6H3V3H5ZM8 14H12V17H8Z"/></symbol>
+  <symbol id="play" viewBox="0 0 16 16"><path fill="currentColor" d="M2 1H5V3H8V5H11V7H14V9H11V11H8V13H5V15H2Z"/></symbol>
+  <symbol id="cross" viewBox="0 0 18 18"><path fill="currentColor" d="M2 2H5V4H7V6H9V8H11V6H13V4H15V2H18V5H16V7H14V9H12V11H14V13H16V15H18V18H15V16H13V14H11V12H9V14H7V16H5V18H2V15H4V13H6V11H8V9H6V7H4V5H2Z" transform="translate(-1 -1)"/></symbol>
+  <symbol id="bolt" viewBox="0 0 25 32">
+   <path fill="#291c33" d="M12 0H24V4H22V7H20V10H25V16H22V19H19V22H16V25H13V28H10V31H4V26H5V22H6V20H0V15H2V12H4V9H6V6H8V3H10V0Z"/>
+   <path fill="#ffec91" d="M12 2H21V4H19V7H17V10H15V12H22V15H19V18H16V21H13V24H10V27H8V28H7V26H8V22H9V18H3V16H5V13H7V10H9V7H11V4H12Z"/>
+   <path fill="#ffa32a" d="M13 5H18V7H16V10H14V14H21V15H18V18H15V21H12V24H10V21H11V16H7V14H9V11H11V8H13Z"/>
+   <path fill="#fffde7" d="M12 2H21V4H12ZM5 13H8V16H5Z"/>
+  </symbol>
+ </defs>
+</svg>
+<main id="app" data-mode="ready">
+ <section id="arena" aria-label="天台对战">
+   <div class="backdrop"></div>
+   <div id="sky"></div>
+   <header>
+    <h1><span class="brandPaw"><svg><use href="#paw"/></svg></span><span>猫猫</span><em>对峙</em></h1>
+    <nav>
+     <button class="small" id="sound" title="关闭音效 (M)" aria-label="关闭音效" aria-pressed="true"><svg><use href="#sounds"/></svg></button>
+     <button class="small" id="pause" title="暂停 (Esc)" aria-label="暂停"><svg><use href="#pauseIcon"/></svg></button>
+     <button class="small" id="help" title="玩法说明" aria-label="玩法说明"><svg><use href="#question"/></svg></button>
+    </nav>
+   </header>
+   <div id="hud">
+    <div class="portrait" id="avatar0"></div>
+    <div class="meter">
+     <div class="names"><div class="me"><b>1P</b>大橘</div><strong><i></i>威慑值<i></i></strong><div class="cpu">阿墨<b>CPU</b></div></div>
+     <div class="bar" role="meter" aria-label="威慑值，最右为玩家胜" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="track"><div id="orange"></div></div><svg id="pointer"><use href="#bolt"/></svg></div>
+     <div id="tempo" hidden>加时</div>
+    </div>
+    <div class="portrait" id="avatar1"></div>
+   </div>
+   <div id="fighters">
+    <div class="fighter" id="cat0">
+      <div class="shadow"></div><canvas width="116" height="86" aria-label="玩家大橘"></canvas>
+      <div class="flag"><span class="state"><span>炸毛</span></span><span class="boost" hidden>蓄势</span></div>
+      <div class="bubble" hidden><span></span><i></i></div>
+      <div class="points"></div>
+    </div>
+    <div class="fighter" id="cat1">
+      <div class="shadow"></div><canvas width="116" height="86" aria-label="电脑阿墨"></canvas>
+      <div class="flag"><span class="state"><span>炸毛</span></span><span class="boost" hidden>蓄势</span></div>
+      <div class="bubble" hidden><span></span><i></i></div>
+      <div class="points"></div>
+    </div>
+   </div>
+   <canvas id="effects" aria-hidden="true"></canvas>
+   <div id="vs" aria-label="对战"></div>
+   <div id="startWrap"><button class="primary" id="start"><svg><use href="#play"/></svg>开始对峙</button></div>
+   <span id="notice" aria-live="polite"></span>
+ </section>
+ <section id="console" aria-label="操作台">
+   <div class="decks">
+    <div class="group bodygroup">
+      <h2><svg><use href="#paw"/></svg>体态<span>持续生效</span></h2>
+      <div class="actions" id="stances"></div>
+    </div>
+    <div class="group callgroup">
+      <h2><svg><use href="#sounds"/></svg>叫声<span>单次攻击</span></h2>
+      <div class="actions" id="voices"></div>
+    </div>
+   </div>
+ </section>
+</main>
+<dialog id="rules" aria-labelledby="ruleTitle">
+ <div class="inner">
+   <button class="close" aria-label="关闭说明"><svg><use href="#cross"/></svg></button>
+   <h3 id="ruleTitle"><svg><use href="#paw"/></svg>对峙手册</h3>
+   <p>你是左边的<b>大橘</b>。把闪电推到<b>最右端</b>就赢。体态持续施压，叫声命中时再推一把。看准阿墨头上的预告，临时换姿势也来得及。</p>
+   <h4>体态 <small>每 1 秒可切换一次</small></h4>
+   <div class="ruleRow"><kbd>A</kbd><b>炸毛</b><span>持续威慑最强，哈气更猛。怕老吴。</span></div>
+   <div class="ruleRow"><kbd>S</kbd><b>弓背</b><span>减弱哈气和老吴，获得蓄势。不施压。</span></div>
+   <div class="ruleRow"><kbd>D</kbd><b>歪头</b><span>逐段反弹「内个」，但哈气会更疼。</span></div>
+   <h4>叫声 <small>按下后，所有叫声至少冷却 2.2 秒</small></h4>
+   <div class="ruleRow"><kbd>J</kbd><b>哈气</b><span>0.4 秒出招，能打断还没喊出口的老吴。</span></div>
+   <div class="ruleRow"><kbd>K</kbd><b>老吴</b><span>蓄力 1.4 秒，一声重击，专克炸毛。</span></div>
+   <div class="ruleRow"><kbd>L</kbd><b>内个 ×3</b><span>连叫三次，打穿弓背并抢走对方的蓄势。</span></div>
+   <p class="note"><b>蓄势</b> 让下一次叫声威力变为 1.5 倍，最多存一层。36 秒后双方威慑同时增强。阿墨会记住你最近的四次叫声，别总用同一招。</p>
+   <button class="primary" id="gotit">知道了</button>
+ </div>
+</dialog>
+<dialog id="menu" aria-labelledby="menuTitle">
+ <div class="inner">
+   <div id="trophy"></div>
+   <h3 id="menuTitle">暂停对峙</h3>
+   <p id="message"></p>
+   <button class="primary" id="resume">继续对峙</button>
+   <button class="secondary" id="again">重新开始</button>
+ </div>
+</dialog>
+</body></html>
