@@ -16,7 +16,7 @@ const fighters=[0,1].map(i=>{
  const el=$('cat'+i),find=q=>el.querySelector(q);
  $('avatar'+i).append(Sprites.face(i).cloneNode());
  const ctx=$('avatar'+i).firstChild.getContext('2d');ctx.drawImage(Sprites.face(i),0,0);
- return {el,c:find('canvas'),state:find('.state span'),boost:find('.boost'),bubble:find('.bubble'),text:find('.bubble span'),progress:find('.bubble i'),points:find('.points'),talk:0,voice:-1,hurt:0,jump:0,flash:0,tag:0}
+ return {el,c:find('canvas'),state:find('.state span'),boost:find('.boost'),bubble:find('.bubble'),text:find('.bubble span'),progress:find('.bubble i'),points:find('.points'),talk:0,syllableEnd:0,voice:-1,hurt:0,jump:0,flash:0,tag:0}
 });
 $('vs').append(Art.vs());
 for(let j=0;j<38;j++){
@@ -92,7 +92,7 @@ function reset(start=false){
  if(rules.open)rules.close();
  paused=false;game=new Duel();clock=shown=finishTime=toastTime=shake=0;
  particles.length=0;stats.parry=stats.steal=stats.break=0;
- for(const f of fighters){f.talk=f.hurt=f.jump=f.tag=f.flash=0;f.voice=-1;f.points.replaceChildren();f.el.style.transform=''}
+ for(const f of fighters){f.talk=f.syllableEnd=f.hurt=f.jump=f.tag=f.flash=0;f.voice=-1;f.points.replaceChildren();f.el.style.transform=''}
  actions.forEach(a=>a.tap=0);
  $('notice').textContent='';setMode('ready');
  if(start)begin();
@@ -138,7 +138,16 @@ function processEvents(){
    case 'pose':f.jump=clock+.22;if(!e.side)SFX.play('pose');break;
    case 'cast':f.flash=0;SFX.play('ready',e.side);break;
    case 'buff':f.jump=clock+.28;break;
-   case 'call':f.voice=e.id;f.talk=clock+[.64,1.06,1.1][e.id];SFX.play(callSound[e.id],e.side);waves(e.side,e.id);break;
+   case 'call':
+   case 'repeat': {
+    const triple=e.id===2, pulse=e.pulse??0;
+    f.voice=e.id;
+    f.talk=clock+(triple?1.10-.40*pulse:e.id===1?1.06:.64);
+    f.syllableEnd=triple?clock+.30:f.talk;
+    SFX.play(callSound[e.id]+(triple?pulse:''),e.side);
+    waves(e.side,e.id);
+    break;
+   }
    case 'hit':score(e);break;
    case 'end':
     setMode('ending');finishTime=clock+.92;
@@ -149,7 +158,9 @@ function processEvents(){
 }
 function paintFighter(f,i,frame){
  const c=game.cats[i],cast=c.cast,talk=f.talk>clock,hurt=f.hurt>clock,ended=mode==='ending'||mode==='done';
- const mouth=talk&&(f.voice!==2||(f.talk-clock)%.36>.105)?f.voice:-1;
+ // The two recorded yowls have a short breath between them.
+ const left=f.talk-clock, breath=f.voice===1&&left<=.56&&left>.52;
+ const mouth=talk&&!breath&&clock<f.syllableEnd?f.voice:-1;
  const mood=ended?(game.winner===i?1:-1):0;
  if(frame)Sprites.draw(f.c,i,c.pose,clock,mouth,hurt,mood);
  const jump=Math.max(0,(f.jump-clock)/.22),sign=i?-1:1;

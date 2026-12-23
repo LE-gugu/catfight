@@ -1,4 +1,4 @@
-// All sounds are synthesized locally and cached for the match.
+// The two recorded calls, synthesized hiss and arcade effects share one Web Audio bus.
 (() => {
   'use strict';
   const rate = 24000, tau = 2 * Math.PI;
@@ -19,87 +19,32 @@
     };
   }
 
-  // Seconds, loudness, vocal fold frequency, then three vocal tract resonances.
-  const woo = [
-    [0,    0,   233, 470, 1620, 3130],
-    [.047, .37, 278, 580, 1740, 3380],
-    [.113, .89, 360,1180, 1920, 3660],
-    [.203, 1,   403,1260, 2010, 3510],
-    [.296, .96, 367, 990, 1730, 3390],
-    [.392, .63, 301, 630, 1190, 3220],
-    [.448, .26, 266, 460, 1010, 3100],
-    [.512, .68, 402, 553, 1120, 3190],
-    [.609, 1,   551, 666, 1310, 3130],
-    [.744, .98, 524, 630, 1190, 3040],
-    [.878, .90, 474, 556, 1040, 2910],
-    [.983, .62, 387, 485,  960, 2760],
-    [1.07, .19, 243, 440, 1070, 2830],
-    [1.095,0,   193, 400, 1160, 2900]
-  ];
-  const nene = [
-    [0,    0,   370, 480, 1810, 3390],
-    [.030, .55, 453, 490, 2130, 3670],
-    [.067, 1,   618, 990, 2590, 3820],
-    [.111, .91, 555, 730, 2980, 3930],
-    [.147, .46, 460, 470, 2780, 3710],
-    [.161, .08, 356, 430, 2390, 3580],
-    [.179, .54, 397, 860, 2030, 3350],
-    [.211, .84, 441, 960, 1870, 3260],
-    [.262, .60, 320, 680, 1740, 3180],
-    [.297, 0,   273, 490, 1890, 3320]
-  ];
+  // The sound bank ships with the page. Decode short PCM clips synchronously
+  // so even the very first attack can start on the same frame as the hit.
+  const recordings = window.CatRecordings || {};
+  function recorded(name) {
+    const bytes = atob(recordings[name]);
+    const data = new Float32Array(bytes.length / 2);
+    for (let j = 0; j < data.length; j++) {
+      const raw = bytes.charCodeAt(2*j) | bytes.charCodeAt(2*j+1) << 8;
+      data[j] = (raw >= 32768 ? raw - 65536 : raw) / 32768;
+    }
+    return data;
+  }
 
-  function voice(name, side) {
-    const hiss = name === 'hiss', repeat = name === 'nene';
-    const curve = repeat ? nene : woo;
-    const dur = hiss ? .73 : curve[curve.length-1][0] * (repeat ? 3 : 1);
-    const out = wave(dur + .055);
-    const pitch = side ? .80 : 1, throat = side ? .88 : 1;
-    const f1 = resonance(240), f2 = resonance(320), f3 = resonance(510);
-    const s1 = resonance(1040), s2 = resonance(2350);
-    let phase = 0, alternate = 1, jitter = 1, k = 1, dc = 0;
+  function hiss(side) {
+    const dur = .73, out = wave(dur + .055), throat = side ? .88 : 1;
+    const f1 = resonance(240), s1 = resonance(1040), s2 = resonance(2350);
     for (let i = 0; i < dur * rate; i++) {
       const t = i / rate, air = 2 * Math.random() - 1;
-      if (hiss) {
-        // Sharp initial spit, sustained turbulent air, then a breathy release.
-        const edge = min(1, t * 245, (dur - t) * 3.65);
-        const rasp = .9 + .07 * sin(tau * 43 * t) + .03 * sin(tau * 78 * t);
-        const hissNoise = s1(air, throat * (2930 - 960 * t), i)
-          + .72 * s2(air, throat * (6180 - 1320 * t), i);
-        const breath = f1(air, throat * (1120 - 570 * t), i);
-        out[i] = edge * Math.tanh((.83 + .73 * exp(-47*t) - .41*t) * rasp * hissNoise
-          + (.7 + t) * breath);
-        continue;
-      }
-      const syllable = repeat ? min(2, Math.floor(t / .297)) : 0;
-      const local = t - .297 * syllable;
-      if (local < curve[k-1][0]) k = 1;
-      while (k < curve.length - 1 && local > curve[k][0]) k++;
-      const a = curve[k-1], b = curve[k], m = (local - a[0]) / (b[0] - a[0]);
-      const param = j => a[j] + (b[j] - a[j]) * m;
-      const contour = syllable === 1 ? 1.085 : syllable === 2 ? .91 : 1;
-      const vibrato = 1 + .028 * sin(tau * 6.7 * t) + .012 * sin(tau * 27 * t);
-      phase += param(2) * contour * pitch * vibrato * jitter / rate;
-      if (phase >= 1) {
-        phase--;
-        alternate *= -1;
-        jitter = 1 + .054 * air;
-      }
-      // Shorter closing phase and alternating strong/weak pulses give a rough yowl.
-      const pulse = phase < .42 ? sin(Math.PI * phase / .42)
-        : phase < .56 ? -3 * sin(Math.PI * (phase - .42) / .14) : 0;
-      const click = repeat && local > .161 ? .95 * exp(-135 * (local - .161)) : 0;
-      const source = pulse * (1 + alternate * (side ? .28 : .18))
-        + air * (.10 + click + .04 * sin(tau * 37 * t));
-      const low = f1(source, throat * param(3), i);
-      const mid = f2(source, throat * param(4), i);
-      const high = f3(source, throat * param(5), i);
-      const sample = Math.tanh(1.45 * low + (repeat ? 1.18 : .92) * mid
-        + .61 * high + .08 * source);
-      dc += .016 * (sample - dc);
-      out[i] = param(1) * (sample - dc);
+      const edge = min(1, t * 245, (dur - t) * 3.65);
+      const rasp = .9 + .07 * sin(tau * 43 * t) + .03 * sin(tau * 78 * t);
+      const hissNoise = s1(air, throat * (2930 - 960 * t), i)
+        + .72 * s2(air, throat * (6180 - 1320 * t), i);
+      const breath = f1(air, throat * (1120 - 570 * t), i);
+      out[i] = edge * Math.tanh((.83 + .73 * exp(-47*t) - .41*t) * rasp * hissNoise
+        + (.7 + t) * breath);
     }
-    // A short, quiet reflection keeps the calls in the same acoustic space.
     for (let i = out.length - 1; i >= 1128; i--) {
       out[i] += .114 * out[i - 648] + .063 * out[i - 1128];
     }
@@ -139,11 +84,10 @@
   const cache = new Map(), active = new Set(), prepared = new Map();
   // Use spare time before the first interaction to avoid a hiccup mid-attack.
   if (window.requestIdleCallback) {
-    const queue = ['hiss','woo','nene','hiss','woo','nene'];
+    const queue = ['hiss0','hiss1', ...Object.keys(recordings)];
     window.requestIdleCallback(function prepare() {
-      const side = queue.length <= 3 ? 1 : 0;
-      const name = queue.shift(), id = name + side;
-      if (!cache.has(id)) prepared.set(id, voice(name, side));
+      const id = queue.shift();
+      if (!cache.has(id)) prepared.set(id, id.startsWith('hiss') ? hiss(id === 'hiss1') : recorded(id));
       if (queue.length) window.requestIdleCallback(prepare);
     });
   }
@@ -169,12 +113,13 @@
   }
   function play(name, side = 0) {
     if (muted || !ctx || !bus) return;
-    const cat = name === 'hiss' || name === 'woo' || name === 'nene';
+    const clip = Object.hasOwn(recordings, name);
+    const cat = name === 'hiss' || clip;
     if (!cat && !Object.hasOwn(cues, name)) return;
-    const id = name + (cat && side ? 1 : 0);
+    const id = name === 'hiss' ? name + (side ? 1 : 0) : name;
     try {
       if (!cache.has(id)) {
-        const data = prepared.get(id) || (cat ? voice(name, side) : chip(name));
+        const data = prepared.get(id) || (clip ? recorded(name) : cat ? hiss(side) : chip(name));
         prepared.delete(id);
         let energy = 0, peak = .001;
         for (const sample of data) {

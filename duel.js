@@ -63,7 +63,9 @@
       const cast = actor.cast;
       if (!cast) return; // A hiss can cancel a yowl due on the very same tick.
       const {id, boost} = cast;
+      // Keep the caller even if the defender reflects this pulse.
       if (cast.pulses++ === 0) this._signal('call', side, id);
+      else this.events.push({type:'repeat', side, id, pulse:cast.pulses-1});
       let point = side, amount, label = '';
       if (id === HISS) {
         amount = 8 + (actor.pose === FUR ? 4 : 0);
