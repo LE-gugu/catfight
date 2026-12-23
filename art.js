@@ -29,9 +29,9 @@ function icon(i) {
      box('#87e8ff',38,9,5,3);box('#87e8ff',36,11,4,3);box('#87e8ff',36,16,4,3);
    }
    edge(1);finish();let ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
-   ctx.translate(i===0?24:19,i===0?23:21);
-   if(i===2)ctx.rotate(-.37);
-   ctx.drawImage(face(0,false,-1,i===0),-19,-16,38,32);
+   ctx.translate(i===0?24:20,i===0?23:23);
+   if(i===2)ctx.rotate(.16);
+   ctx.drawImage(i===2?Sprites.tiltFace(0):face(0),-19,-16,38,32);
    return c;
  }
  if(i===1){
